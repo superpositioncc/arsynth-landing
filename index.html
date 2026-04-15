@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>ARSynth — Augmented Reality Composer</title>
+		<meta
+			name="description"
+			content="ARSynth is a free, open-source composer for augmented reality. Design animated scenes and share them with a QR code. No app download needed."
+		/>
+		<link
+			rel="icon"
+			type="image/svg+xml"
+			href="./favicon.svg"
+			id="favicon-svg"
+		/>
+		<link
+			rel="apple-touch-icon"
+			sizes="180x180"
+			href="./apple-touch-icon.png"
+		/>
+		<link rel="manifest" href="./site.webmanifest" />
+		<script>
+			(function () {
+				var mq = window.matchMedia("(prefers-color-scheme: dark)");
+				var link = document.getElementById("favicon-svg");
+				function update() {
+					link.href = link.href.replace(
+						/favicon(-dark)?\.svg/,
+						mq.matches ? "favicon-dark.svg" : "favicon.svg",
+					);
+				}
+				update();
+				mq.addEventListener("change", update);
+			})();
+		</script>
+		<meta name="theme-color" content="#08080a" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			html {
+				scroll-behavior: smooth;
+			}
+
+			body {
+				font-family: "Space Grotesk", system-ui, sans-serif;
+				background: #08080a;
+				color: #e0e0e0;
+				font-size: 1rem;
+				line-height: 1.7;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			/* ── Nav ── */
+			nav {
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				z-index: 30;
+				padding: 1.75rem 2.5rem;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+			}
+
+			.nav-links {
+				list-style: none;
+				display: flex;
+				gap: 2rem;
+			}
+
+			.nav-brand,
+			.nav-links a {
+				color: rgba(255, 255, 255, 0.65);
+				text-decoration: none;
+				font-size: 0.9rem;
+				transition: color 0.15s;
+			}
+
+			.nav-brand:hover,
+			.nav-links a:hover {
+				color: #fff;
+			}
+
+			/* ── Hero ── */
+			.hero {
+				position: relative;
+				height: 100vh;
+				min-height: 580px;
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+			}
+
+			#hero-canvas {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				display: block;
+			}
+
+			.hero-fade {
+				position: absolute;
+				inset: 0;
+				background:
+					radial-gradient(
+						ellipse 75% 55% at 50% 50%,
+						rgba(8, 8, 10, 0.55) 0%,
+						transparent 100%
+					),
+					linear-gradient(to top, #08080a 8%, transparent 50%);
+				z-index: 10;
+			}
+
+			.hero-content {
+				position: relative;
+				z-index: 20;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				text-align: center;
+				padding: 0 2.5rem;
+				width: 100%;
+				max-width: 600px;
+			}
+
+			.hero-content img {
+				width: min(380px, 65vw);
+				height: auto;
+				display: block;
+				opacity: 0.92;
+				margin-bottom: 1.75rem;
+			}
+
+			.hero-eyebrow {
+				font-size: 0.75rem;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: #44dd88;
+				margin-bottom: 1.1rem;
+			}
+
+			h1 {
+				font-size: clamp(2.8rem, 6vw, 4.4rem);
+				font-weight: 400;
+				line-height: 1.07;
+				letter-spacing: -0.025em;
+				color: #fff;
+				margin-bottom: 1.25rem;
+			}
+
+			.hero-sub {
+				font-size: 1.1rem;
+				color: rgba(255, 255, 255, 0.75);
+				max-width: 480px;
+				margin-bottom: 2.25rem;
+				line-height: 1.65;
+			}
+
+			.btn-primary {
+				display: inline-block;
+				background: #44dd88;
+				color: #08080a;
+				padding: 0.85rem 2rem;
+				font-family: inherit;
+				font-size: 0.95rem;
+				font-weight: 500;
+				text-decoration: none;
+				border-radius: 3px;
+				letter-spacing: 0.005em;
+				transition:
+					background 0.15s,
+					transform 0.12s;
+			}
+
+			.btn-primary:hover {
+				background: #62e89d;
+				transform: translateY(-1px);
+			}
+
+			/* ── Sections ── */
+			.section {
+				max-width: 680px;
+				margin: 0 auto;
+				padding: 5rem 2.5rem;
+			}
+
+			.divider {
+				border: none;
+				border-top: 1px solid rgba(255, 255, 255, 0.06);
+			}
+
+			.label {
+				font-size: 0.72rem;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: #666;
+				margin-bottom: 1.5rem;
+			}
+
+			h2 {
+				font-size: clamp(1.55rem, 3vw, 2rem);
+				font-weight: 400;
+				line-height: 1.2;
+				letter-spacing: -0.015em;
+				color: #fff;
+				margin-bottom: 1.25rem;
+			}
+
+			p {
+				color: #999;
+				margin-bottom: 1rem;
+				font-size: 1.02rem;
+			}
+
+			a.inline-link {
+				color: #44dd88;
+				text-decoration: none;
+				border-bottom: 1px solid rgba(68, 221, 136, 0.3);
+				transition: border-color 0.15s;
+			}
+
+			a.inline-link:hover {
+				border-color: #44dd88;
+			}
+
+			/* ── Open source card ── */
+			.oss-card {
+				margin-top: 2.25rem;
+				border: 1px solid rgba(255, 255, 255, 0.07);
+				border-radius: 6px;
+				padding: 1.4rem 1.75rem;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+			}
+
+			.oss-card-label {
+				font-size: 0.88rem;
+				color: #888;
+				font-family: "Courier New", monospace;
+			}
+
+			.btn-ghost {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				color: #ccc;
+				text-decoration: none;
+				font-size: 0.88rem;
+				white-space: nowrap;
+				border: 1px solid rgba(255, 255, 255, 0.12);
+				padding: 0.55rem 1.1rem;
+				border-radius: 3px;
+				transition:
+					border-color 0.15s,
+					color 0.15s;
+				flex-shrink: 0;
+			}
+
+			.btn-ghost:hover {
+				border-color: rgba(255, 255, 255, 0.35);
+				color: #fff;
+			}
+
+			/* ── Research card ── */
+			.research-card {
+				margin-top: 2.25rem;
+				border: 1px solid rgba(255, 255, 255, 0.07);
+				border-radius: 6px;
+				padding: 1.75rem 2rem;
+			}
+
+			.research-meta {
+				font-size: 0.8rem;
+				color: #666;
+				margin-bottom: 0.6rem;
+				letter-spacing: 0.03em;
+			}
+
+			.research-title {
+				font-size: 1.15rem;
+				font-weight: 500;
+				color: #d0d0d0;
+				margin-bottom: 0.65rem;
+				line-height: 1.35;
+			}
+
+			.research-desc {
+				font-size: 0.92rem;
+				color: #888;
+				margin: 0;
+			}
+
+			.research-link {
+				display: inline-block;
+				margin-top: 1.25rem;
+				color: #44dd88;
+				text-decoration: none;
+				font-size: 0.92rem;
+				border-bottom: 1px solid rgba(68, 221, 136, 0.3);
+				transition: border-color 0.15s;
+			}
+
+			.research-link:hover {
+				border-color: #44dd88;
+			}
+
+			/* ── Partners ── */
+			.partners-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+				gap: 0.75rem;
+				margin-top: 2.25rem;
+			}
+
+			.partner-card {
+				border: 1px solid rgba(255, 255, 255, 0.06);
+				border-radius: 5px;
+				padding: 1rem 1.1rem;
+				text-decoration: none;
+				display: block;
+				transition: border-color 0.15s;
+			}
+
+			.partner-card:hover {
+				border-color: rgba(255, 255, 255, 0.2);
+			}
+
+			.partner-name {
+				font-size: 0.82rem;
+				font-weight: 500;
+				color: #bbb;
+				margin-bottom: 0.2rem;
+				line-height: 1.3;
+			}
+
+			.partner-role {
+				font-size: 0.75rem;
+				color: #666;
+				line-height: 1.4;
+			}
+
+			.funder {
+				margin-top: 2rem;
+				font-size: 0.85rem;
+				color: #666;
+			}
+
+			/* ── Footer ── */
+			footer {
+				border-top: 1px solid rgba(255, 255, 255, 0.06);
+				padding: 2rem 2.5rem;
+				text-align: center;
+				font-size: 0.82rem;
+				color: #555;
+			}
+
+			footer a {
+				color: #666;
+				text-decoration: none;
+			}
+			footer a:hover {
+				color: #aaa;
+			}
+
+			/* ── Responsive ── */
+			@media (max-width: 600px) {
+				nav {
+					padding: 1.25rem 1.5rem;
+				}
+				.hero-content {
+					padding: 0 1.5rem 4rem;
+				}
+				.section {
+					padding: 3.5rem 1.5rem;
+				}
+				.oss-card {
+					flex-direction: column;
+					align-items: flex-start;
+				}
+				.partners-grid {
+					grid-template-columns: 1fr 1fr;
+				}
+				footer {
+					padding: 1.5rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<!-- ── Hero ── -->
+		<section class="hero">
+			<canvas id="hero-canvas"></canvas>
+			<div class="hero-fade"></div>
+
+			<nav>
+				<a href="/" class="nav-brand">ARSynth</a>
+				<ul class="nav-links">
+					<li><a href="https://create.arsynth.cc">Composer</a></li>
+					<li>
+						<a href="https://github.com/superpositioncc/augmented-composer"
+							>GitHub</a
+						>
+					</li>
+				</ul>
+			</nav>
+
+			<div class="hero-content">
+				<img src="./arsynth-white-transparent.png" alt="ARSynth" />
+				<p class="hero-sub">
+					Creating AR can be as fun as playing a synthesizer. Share with a QR
+					code. No app, no account needed to view. Simple, private, and free.
+				</p>
+				<a href="https://create.arsynth.cc" class="btn-primary"
+					>Start creating →</a
+				>
+			</div>
+		</section>
+
+		<hr class="divider" />
+
+		<!-- ── Introduction ── -->
+		<div class="section">
+			<h2>Like a synthesizer, but for space</h2>
+			<p>
+				ARSynth is an open source tool for creating augmented reality scenes.
+				You build a composition in the browser, generate a QR code, and place it
+				wherever the work should live: a wall, a stage, a flyer. Viewers scan
+				the code and the AR opens on their phone. No app to install, no account
+				to create.
+			</p>
+			<p>
+				The way you build scenes is borrowed from synthesizers. Every object,
+				whether an image, a video, or a shape, has parameters: position,
+				rotation, scale, opacity. Each can be driven by an oscillator: sine,
+				square, triangle, sawtooth, or noise. You choose the waveform, set the
+				amplitude and phase, and see what happens. The point is not to configure
+				everything precisely. It is to explore. You turn knobs and discover, the
+				same way you play a synthesizer. Creativity comes from play, not from
+				planning.
+			</p>
+			<p>
+				Create a Show to get a permanent QR code to share with your audience.
+				Connect a Scene (your AR composition) to it. The interesting part: you
+				can swap the active Scene at any time from the dashboard, and the AR
+				updates live for everyone already viewing. No new QR code needed. Useful
+				for concerts, performances, or any situation where you want to change
+				the content dynamically.
+			</p>
+		</div>
+
+		<hr class="divider" />
+
+		<!-- ── Open source ── -->
+		<div class="section">
+			<div class="label">Open source</div>
+			<h2>Free, open, and private.</h2>
+			<p>
+				ARSynth is MIT licensed. The source code is public. There is no paid
+				tier and no plan to add one; the project is publicly funded and exists
+				to serve creators, not to grow a business. Fork it, adapt it, run your
+				own version.
+			</p>
+			<p>
+				ARSynth stores only what is needed to serve a scene: the objects, their
+				parameters, and the QR code. Nothing else is collected: not about you,
+				not about your audience. No analytics, no tracking.
+			</p>
+			<p>
+				Viewers do not need to download anything. On Android, the AR opens
+				directly in the browser via WebXR. On iOS, an App Clip launches
+				automatically when the code is scanned. No App Store visit.
+			</p>
+			<p>
+				Objects can carry a hyperlink, making them interactive. Scenes can be
+				anchored to a specific geographic location, so the AR appears exactly
+				where you placed it, tied to a real venue or space.
+			</p>
+			<div class="oss-card">
+				<span class="oss-card-label">superpositioncc/augmented-composer</span>
+				<a
+					href="https://github.com/superpositioncc/augmented-composer"
+					class="btn-ghost"
+				>
+					<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+						<path
+							d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+						/>
+					</svg>
+					View on GitHub
+				</a>
+			</div>
+		</div>
+
+		<hr class="divider" />
+
+		<!-- ── Initiative & Partners ── -->
+		<div class="section">
+			<div class="label">Initiative</div>
+			<h2>Next Stage AR</h2>
+			<p>
+				ARSynth is part of Next Stage AR, a Dutch initiative developing open AR
+				tools for music venues and festivals. Initiated by Thunderboom, built
+				with Superposition, VNPF, Nederlands Instituut voor Beeld en Geluid, and
+				a group of venues.
+			</p>
+
+			<div class="partners-grid">
+				<a
+					href="https://thunderboomrecords.com"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Thunderboom</div>
+					<div class="partner-role">
+						Project initiator, funding & sector development
+					</div>
+				</a>
+				<a
+					href="https://superposition.cc"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Superposition</div>
+					<div class="partner-role">Design & development</div>
+				</a>
+				<a
+					href="https://vnpf.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">VNPF</div>
+					<div class="partner-role">Industry coordination</div>
+				</a>
+				<a
+					href="https://www.beeldengeluid.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Beeld en Geluid</div>
+					<div class="partner-role">Knowledge partner</div>
+				</a>
+				<a
+					href="https://www.paradiso.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Paradiso</div>
+					<div class="partner-role">Venue partner</div>
+				</a>
+				<a
+					href="https://www.melkweg.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Melkweg</div>
+					<div class="partner-role">Venue partner</div>
+				</a>
+				<a
+					href="https://bostheater.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Amsterdams Bostheater</div>
+					<div class="partner-role">Venue partner</div>
+				</a>
+				<a
+					href="https://www.effenaar.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Effenaar</div>
+					<div class="partner-role">Venue partner</div>
+				</a>
+				<a
+					href="https://popronde.nl"
+					class="partner-card"
+					target="_blank"
+					rel="noopener"
+				>
+					<div class="partner-name">Popronde</div>
+					<div class="partner-role">Industry partner</div>
+				</a>
+			</div>
+
+			<p class="funder">
+				Funded with support from
+				<a href="https://www.cultuurloket.be/digitall" class="inline-link"
+					>Cultuurloket DigitALL</a
+				>.
+			</p>
+			<div class="research-card">
+				<div class="research-title">Next Stage AR</div>
+				<p class="research-desc">
+					Read more about the initiative, its goals, and the work behind it on
+					the Thunderboom project page.
+				</p>
+				<a
+					href="https://www.thunderboomrecords.com/projects/next-stage-ar"
+					class="research-link"
+					>Next Stage AR on Thunderboom →</a
+				>
+			</div>
+		</div>
+
+		<hr class="divider" />
+
+		<!-- ── Research ── -->
+		<div class="section">
+			<div class="label">Research</div>
+			<h2>The report</h2>
+			<p>
+				Alongside the software, the initiative produced a research report. Femke
+				Vandenberg and Frank Kimenai investigated how Dutch music venues and
+				artists could use mobile AR outside of commercial platforms, running
+				pilot concerts and testing with real audiences.
+			</p>
+			<div class="research-card">
+				<div class="research-meta">Femke Vandenberg, Frank Kimenai</div>
+				<div class="research-title">Next Stage AR: Research Report</div>
+				<p class="research-desc">
+					On the creative and economic potential of mobile augmented reality in
+					live music.
+				</p>
+				<a
+					href="https://www.thunderboomrecords.com/projects/next-stage-ar"
+					class="research-link"
+					>Read the report →</a
+				>
+			</div>
+		</div>
+
+		<!-- ── Footer ── -->
+		<footer>
+			ARSynth is
+			<a
+				href="https://github.com/superpositioncc/augmented-composer/blob/main/LICENSE"
+				>MIT licensed</a
+			>
+			&nbsp;·&nbsp;
+			<a href="https://create.arsynth.cc/terms">Terms &amp; Conditions</a>
+			&nbsp;·&nbsp; Made by <a href="https://superposition.cc">Superposition</a>
+		</footer>
+
+		<script>
+			// ── Oscillator canvas animation ──
+			// Isometric view of 5 oscillator waves, matching the ARSynth synthesis metaphor.
+
+			const canvas = document.getElementById("hero-canvas");
+			const ctx = canvas.getContext("2d");
+			let tick = 0;
+			let rafId;
+
+			// World dimensions (arbitrary units, scaled to canvas)
+			const WORLD_W = 1000;
+			const WORLD_D = 600;
+
+			const waves = [
+				{
+					amplitude: 90,
+					freq: 1.2,
+					phase: 0.05,
+					speed: 0.007,
+					shape: "sine",
+					color: [255, 75, 95],
+				},
+				{
+					amplitude: 130,
+					freq: 3.0,
+					phase: 0.28,
+					speed: 0.005,
+					shape: "square",
+					color: [68, 221, 136],
+				},
+				{
+					amplitude: 100,
+					freq: 2.5,
+					phase: 0.42,
+					speed: 0.006,
+					shape: "triangle",
+					color: [80, 140, 255],
+				},
+				{
+					amplitude: 115,
+					freq: 2.0,
+					phase: 0.61,
+					speed: 0.008,
+					shape: "sawtooth",
+					color: [255, 215, 55],
+				},
+				{
+					amplitude: 75,
+					freq: 4.0,
+					phase: 0.79,
+					speed: 0.009,
+					shape: "noise",
+					color: [195, 75, 255],
+				},
+			];
+
+			function resize() {
+				canvas.width = canvas.parentElement.clientWidth;
+				canvas.height = canvas.parentElement.clientHeight;
+			}
+
+			// Isometric projection: world (wx, wy, wz) → screen (x, y)
+			// wx: 0..WORLD_W, wy: wave amplitude (up = negative screen y), wz: 0..WORLD_D
+			function project(wx, wy, wz) {
+				const ISO = Math.PI / 6; // 30°
+				const scale = canvas.width / 1400;
+
+				const sx = (wx - wz) * Math.cos(ISO) * scale;
+				const sy = (wx + wz) * Math.sin(ISO) * scale - wy * scale;
+
+				// Offset so grid center sits at ~58% down the canvas
+				const gcx = (WORLD_W / 2 - WORLD_D / 2) * Math.cos(ISO) * scale;
+				const gcy = (WORLD_W / 2 + WORLD_D / 2) * Math.sin(ISO) * scale;
+
+				return [canvas.width * 0.5 + sx - gcx, canvas.height * 0.58 + sy - gcy];
+			}
+
+			function waveY(wave, t) {
+				// t = 0..1 along the wave, time-shifted per tick
+				const angle =
+					Math.PI * 2 * wave.freq * t +
+					Math.PI * 2 * wave.phase +
+					tick * wave.speed;
+				const amp = wave.amplitude;
+				switch (wave.shape) {
+					case "sine":
+						return amp * Math.sin(angle);
+					case "square":
+						return amp * (Math.sin(angle) >= 0 ? 1 : -1);
+					case "triangle": {
+						const period = 1 / wave.freq;
+						const adj =
+							(((t + wave.phase / wave.freq) % period) + period) % period;
+						return (
+							amp *
+							(adj < period / 2
+								? (4 * adj) / period - 1
+								: 3 - (4 * adj) / period)
+						);
+					}
+					case "sawtooth": {
+						const period = 1 / wave.freq;
+						const adj =
+							(((t + wave.phase / wave.freq) % period) + period) % period;
+						return amp * ((2 * adj) / period - 1);
+					}
+					case "noise":
+						// Pseudo-noise: layered sines with incommensurable frequencies
+						return (
+							amp *
+							(Math.sin(angle) * 0.5 +
+								Math.sin(angle * 2.31 + 0.9) * 0.3 +
+								Math.sin(angle * 3.77 + 2.1) * 0.2)
+						);
+				}
+				return 0;
+			}
+
+			function drawGrid() {
+				ctx.strokeStyle = "rgba(255,255,255,0.045)";
+				ctx.lineWidth = 0.5;
+
+				const cols = 14;
+				const rows = 8;
+
+				for (let i = 0; i <= cols; i++) {
+					const wx = (i / cols) * WORLD_W;
+					const [ax, ay] = project(wx, 0, 0);
+					const [bx, by] = project(wx, 0, WORLD_D);
+					ctx.beginPath();
+					ctx.moveTo(ax, ay);
+					ctx.lineTo(bx, by);
+					ctx.stroke();
+				}
+
+				for (let j = 0; j <= rows; j++) {
+					const wz = (j / rows) * WORLD_D;
+					const [ax, ay] = project(0, 0, wz);
+					const [bx, by] = project(WORLD_W, 0, wz);
+					ctx.beginPath();
+					ctx.moveTo(ax, ay);
+					ctx.lineTo(bx, by);
+					ctx.stroke();
+				}
+			}
+
+			function drawWave(wave, wz) {
+				const [r, g, b] = wave.color;
+				const steps = 500;
+
+				// Wave line
+				ctx.beginPath();
+				ctx.strokeStyle = `rgba(${r},${g},${b},0.75)`;
+				ctx.lineWidth = 1.5;
+
+				for (let i = 0; i <= steps; i++) {
+					const t = i / steps;
+					const wy = waveY(wave, t);
+					const [sx, sy] = project(t * WORLD_W, wy, wz);
+					i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+				}
+				ctx.stroke();
+
+				// Moving dot: position advances with time
+				const dotT =
+					((tick * wave.speed * 0.5) % (Math.PI * 2)) / (Math.PI * 2);
+				const dotY = waveY(wave, dotT);
+				const [dx, dy] = project(dotT * WORLD_W, dotY, wz);
+
+				ctx.fillStyle = `rgb(${r},${g},${b})`;
+				ctx.beginPath();
+				ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			function draw() {
+				ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+				const zStep = WORLD_D / waves.length;
+
+				drawGrid();
+
+				// Draw back to front (painter's algorithm)
+				for (let i = 0; i < waves.length; i++) {
+					drawWave(waves[i], i * zStep + zStep * 0.3);
+				}
+
+				tick++;
+				rafId = requestAnimationFrame(draw);
+			}
+
+			resize();
+			window.addEventListener("resize", () => {
+				resize();
+			});
+			draw();
+
+			// Pause animation when tab is hidden
+			document.addEventListener("visibilitychange", () => {
+				if (document.hidden) {
+					cancelAnimationFrame(rafId);
+				} else {
+					draw();
+				}
+			});
+		</script>
+	</body>
+</html>
